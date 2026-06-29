@@ -1,3 +1,4 @@
-declare const TEXTS: string[]
+import { returnOriginal } from "./utils";
 
-export const defaultTexts: string[] = TEXTS;
+// @ts-expect-error
+export const defaultTexts: string[] = returnOriginal(TEXTS);

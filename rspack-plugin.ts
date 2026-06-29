@@ -8,30 +8,41 @@ export class MyRspackPlugin implements RspackPluginInstance {
   apply = (compiler: Compiler) => {
     const baseResolver = new experiments.resolver.ResolverFactory();
     const textsAllEntryPath = baseResolver.sync(compiler.context, './src/app-entry.ts').path!;
-    const textsJsonPath = resolve(compiler.context, `./node_modules/texts-${Date.now()}.ts`);
+    const virtualFilePath = resolve(compiler.context, `./src/texts-${Date.now()}.ts`);
     const virtualModulePlugin = new experiments.VirtualModulesPlugin({
-      [textsJsonPath]: 'export default []',
+      [virtualFilePath]: 'export default []',
     });
+    console.log('Virtual path: ', virtualFilePath)
 
     virtualModulePlugin.apply(compiler);
 
+    let index: number = 0;
     compiler.hooks.thisCompilation.tap('MyTestVirtualModulePlugin', () => {
-      setTimeout(() => {
-        virtualModulePlugin.writeModule(
-          textsJsonPath, 'export default ' + JSON.stringify(['123','123',]),
-        );
-      }, 2000);
+      const content = 'export default ' + JSON.stringify(['123','123', Math.random()]);
+      console.log(`[${index++}] This compilation: `, content);
+      virtualModulePlugin.writeModule(
+        virtualFilePath, content,
+      );
+
+      // setInterval(() => {
+      //   const content = 'export default ' + JSON.stringify(['123','123', Math.random()]);
+      //   console.log(`[${index++}] This compilation: `, content);
+      //   virtualModulePlugin.writeModule(
+      //     virtualFilePath, content,
+      //   );
+      // }, 3000)
     });
 
     compiler.hooks.environment.tap('AddVirtualModuleLoader', () => {
       compiler.options.plugins.push(virtualModulePlugin);
       compiler.options.module.rules.push({
         options: {
-          content: `import TEXTS from '${textsJsonPath}'`,
+          content: `import TEXTS from '${virtualFilePath}'`,
+          virtualFilePath,
         },
         test: [
           textsAllEntryPath,
-          textsJsonPath, // 实际上这个虚拟文件永远都不会进这个 loader
+          virtualFilePath,
         ],
         loader: loader_path,
       });
